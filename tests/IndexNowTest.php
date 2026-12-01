@@ -173,6 +173,41 @@ final class IndexNowTest extends TestCase
         $this->client()->submitMany([]);
     }
 
+    public function testBuildsTheDefaultKeyFileUrl(): void
+    {
+        $this->assertSame('https://example.com/' . self::KEY . '.txt', $this->client()->keyFileUrl());
+    }
+
+    public function testUsesTheCustomKeyLocationAsKeyFileUrl(): void
+    {
+        $client = $this->client(keyLocation: 'https://example.com/files/' . self::KEY . '.txt');
+
+        $this->assertSame('https://example.com/files/' . self::KEY . '.txt', $client->keyFileUrl());
+    }
+
+    public function testVerifiesAServedKeyFile(): void
+    {
+        $this->transport->queue(new Response(200, self::KEY . "\n"));
+
+        $this->assertTrue($this->client()->verifyKeyFile());
+        $this->assertSame('GET', $this->transport->lastRequest()->method);
+        $this->assertSame('https://example.com/' . self::KEY . '.txt', $this->transport->lastRequest()->url);
+    }
+
+    public function testDetectsAMissingKeyFile(): void
+    {
+        $this->transport->queue(new Response(404, 'Not found'));
+
+        $this->assertFalse($this->client()->verifyKeyFile());
+    }
+
+    public function testDetectsAKeyFileWithTheWrongContent(): void
+    {
+        $this->transport->queue(new Response(200, '<html>Welcome</html>'));
+
+        $this->assertFalse($this->client()->verifyKeyFile());
+    }
+
     public function testRejectsUrlsOfAnotherHostBeforeSendingAnything(): void
     {
         try {
