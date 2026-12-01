@@ -80,6 +80,23 @@ final class IndexNowTest extends TestCase
         $this->assertSame(['https://example.com/new-post'], $result->urls);
     }
 
+    public function testOmitsTheKeyLocationByDefault(): void
+    {
+        $this->client()->submit('https://example.com/a');
+
+        $this->assertArrayNotHasKey('keyLocation', $this->transport->payload());
+    }
+
+    public function testSendsTheKeyLocationWhenConfigured(): void
+    {
+        $this->client(keyLocation: 'https://example.com/files/' . self::KEY . '.txt')->submit('https://example.com/a');
+
+        $this->assertSame(
+            'https://example.com/files/' . self::KEY . '.txt',
+            $this->transport->payload()['keyLocation'],
+        );
+    }
+
     public function testSubmitsToTheConfiguredEndpoint(): void
     {
         $this->client(endpoint: Endpoint::Bing)->submit('https://example.com/a');
