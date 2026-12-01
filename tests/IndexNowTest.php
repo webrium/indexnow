@@ -115,6 +115,64 @@ final class IndexNowTest extends TestCase
         $this->assertSame('invalid key', $result->body);
     }
 
+    public function testSubmitsManyUrlsInOneRequest(): void
+    {
+        $results = $this->client()->submitMany([
+            'https://example.com/a',
+            'https://example.com/b',
+            'https://example.com/a',
+        ]);
+
+        $this->assertCount(1, $results);
+        $this->assertCount(1, $this->transport->requests);
+        $this->assertSame(
+            ['https://example.com/a', 'https://example.com/b'],
+            $this->transport->payload()['urlList'],
+        );
+    }
+
+    public function testSplitsLargeSubmissionsIntoSeveralRequests(): void
+    {
+        $urls = array_map(static fn (int $i): string => "https://example.com/post-{$i}", range(1, 25000));
+
+        $results = $this->client()->submitMany($urls);
+
+        $this->assertCount(3, $results);
+        $this->assertCount(3, $this->transport->requests);
+        $this->assertCount(10000, $this->transport->payload(0)['urlList']);
+        $this->assertCount(10000, $this->transport->payload(1)['urlList']);
+        $this->assertCount(5000, $this->transport->payload(2)['urlList']);
+        $this->assertCount(5000, $results[2]->urls);
+    }
+
+    public function testReportsEveryRequestOfABatch(): void
+    {
+        $this->transport->queue(new Response(200), new Response(429));
+        $urls = array_map(static fn (int $i): string => "https://example.com/post-{$i}", range(1, 10001));
+
+        $results = $this->client()->submitMany($urls);
+
+        $this->assertTrue($results[0]->isSuccessful());
+        $this->assertSame(ResponseStatus::TooManyRequests, $results[1]->status);
+    }
+
+    public function testSubmitManyValidatesEverythingBeforeSending(): void
+    {
+        try {
+            $this->client()->submitMany(['https://example.com/a', 'https://other.com/b']);
+            $this->fail('An InvalidUrlException was expected.');
+        } catch (InvalidUrlException) {
+            $this->assertSame([], $this->transport->requests);
+        }
+    }
+
+    public function testSubmitManyRejectsAnEmptyList(): void
+    {
+        $this->expectException(InvalidUrlException::class);
+
+        $this->client()->submitMany([]);
+    }
+
     public function testRejectsUrlsOfAnotherHostBeforeSendingAnything(): void
     {
         try {
