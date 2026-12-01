@@ -107,3 +107,51 @@ Updated and deleted pages are submitted exactly like new ones.
 - URLs must belong to the configured host. Sub-domains are different hosts and need their own client and key.
 - Spaces and non-ASCII characters (for example Persian, Arabic or Cyrillic slugs) are percent-encoded for you.
 - A violation throws `InvalidUrlException` before anything is sent.
+
+## Results and errors
+
+Submissions return a `SubmissionResult`. An HTTP error from the search engine does **not** throw; inspect
+the result instead:
+
+```php
+$result = $indexNow->submit('https://example.com/blog/my-new-post');
+
+$result->isSuccessful();  // true for HTTP 200 and 202
+$result->isRetryable();   // true for HTTP 429 and 5xx
+$result->statusCode;      // 200, 202, 403, ...
+$result->status;          // Webrium\IndexNow\ResponseStatus enum
+$result->message();       // human readable explanation
+$result->urls;            // URLs contained in the request
+$result->body;            // raw response body
+```
+
+| Code | Meaning |
+| --- | --- |
+| 200 | URLs submitted successfully |
+| 202 | URLs received, the key is still being validated |
+| 400 | Invalid request |
+| 403 | Key not found, or it does not match the key file |
+| 422 | URLs do not belong to the host, or the key does not match the schema |
+| 429 | Too many requests (possible spam) |
+
+Prefer exceptions? Chain `throwIfFailed()`:
+
+```php
+use Webrium\IndexNow\Exception\SubmissionException;
+
+try {
+    $indexNow->submit($url)->throwIfFailed();
+} catch (SubmissionException $e) {
+    error_log($e->getMessage());
+    $e->result->isRetryable(); // decide whether to queue a retry
+}
+```
+
+Exceptions thrown by the library all implement `Webrium\IndexNow\Exception\IndexNowException`:
+
+| Exception | Thrown when |
+| --- | --- |
+| `InvalidKeyException` | The key is invalid, or the key file cannot be written |
+| `InvalidUrlException` | A URL or host is malformed, belongs to another host, or the list is empty |
+| `TransportException` | No response could be obtained (network error, timeout) |
+| `SubmissionException` | `throwIfFailed()` was called on a rejected submission |
