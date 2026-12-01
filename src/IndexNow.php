@@ -84,6 +84,29 @@ final class IndexNow
         return $results;
     }
 
+    /**
+     * URL where search engines are expected to find the key file.
+     */
+    public function keyFileUrl(): string
+    {
+        return $this->keyLocation ?? $this->key->locationFor($this->host);
+    }
+
+    /**
+     * Checks that your site serves the key file with the expected content.
+     *
+     * Run it once after deployment to catch a missing or misplaced file before search
+     * engines reject your submissions with HTTP 403.
+     *
+     * @throws TransportException When the key file could not be requested.
+     */
+    public function verifyKeyFile(): bool
+    {
+        $response = $this->transport->send(Request::get($this->keyFileUrl()));
+
+        return $response->statusCode === 200 && trim($response->body) === $this->key->value;
+    }
+
     public function host(): string
     {
         return $this->host;
