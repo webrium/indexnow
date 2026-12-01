@@ -200,3 +200,35 @@ use Webrium\IndexNow\Http\CurlTransport;
 
 new IndexNow('example.com', $key, transport: new CurlTransport(timeout: 5, connectTimeout: 2));
 ```
+
+## Testing your integration
+
+Inject a fake transport so that your tests never contact a real search engine:
+
+```php
+final class FakeTransport implements Transport
+{
+    /** @var list<Request> */
+    public array $requests = [];
+
+    public function send(Request $request): Response
+    {
+        $this->requests[] = $request;
+
+        return new Response(200);
+    }
+}
+```
+
+A complete implementation lives in [`tests/Support/FakeTransport.php`](tests/Support/FakeTransport.php).
+
+To run this library's own test suite (it makes no network requests to IndexNow):
+
+```bash
+composer install
+composer test
+```
+
+## License
+
+Released under the [MIT License](LICENSE).
