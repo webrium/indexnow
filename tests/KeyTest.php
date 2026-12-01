@@ -68,6 +68,46 @@ final class KeyTest extends TestCase
         return ['too short' => [7], 'too long' => [129], 'negative' => [-1]];
     }
 
+    public function testBuildsTheVerificationFile(): void
+    {
+        $key = new Key('abc123-DEF456');
+
+        $this->assertSame('abc123-DEF456.txt', $key->fileName());
+        $this->assertSame('abc123-DEF456', $key->fileContents());
+    }
+
+    public function testBuildsTheKeyLocation(): void
+    {
+        $key = new Key('abc123-DEF456');
+
+        $this->assertSame('https://example.com/abc123-DEF456.txt', $key->locationFor('example.com'));
+        $this->assertSame('http://example.com/abc123-DEF456.txt', $key->locationFor('example.com', secure: false));
+    }
+
+    public function testWritesTheVerificationFile(): void
+    {
+        $directory = sys_get_temp_dir() . '/indexnow-' . bin2hex(random_bytes(4));
+        mkdir($directory);
+
+        try {
+            $key = new Key('abc123-DEF456');
+            $path = $key->writeFile($directory . '/');
+
+            $this->assertSame($directory . '/abc123-DEF456.txt', $path);
+            $this->assertSame('abc123-DEF456', file_get_contents($path));
+        } finally {
+            array_map('unlink', glob($directory . '/*') ?: []);
+            rmdir($directory);
+        }
+    }
+
+    public function testWritingToAMissingDirectoryFails(): void
+    {
+        $this->expectException(InvalidKeyException::class);
+
+        (new Key('abc123-DEF456'))->writeFile(sys_get_temp_dir() . '/indexnow-missing-' . bin2hex(random_bytes(4)));
+    }
+
     #[DataProvider('invalidKeys')]
     public function testRejectsInvalidKeys(string $value): void
     {
