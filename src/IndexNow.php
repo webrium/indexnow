@@ -60,6 +60,30 @@ final class IndexNow
         return $this->send(UrlList::prepare([$url], $this->host));
     }
 
+    /**
+     * Submits any number of URLs, splitting them into requests of at most 10,000 URLs.
+     *
+     * Duplicates are removed. Validation happens before the first request, so an invalid
+     * URL never results in a partial submission.
+     *
+     * @param iterable<string> $urls
+     *
+     * @return list<SubmissionResult> One result per request that was sent.
+     *
+     * @throws InvalidUrlException When a URL is malformed or belongs to another host, or the list is empty.
+     * @throws TransportException  When a request could not be completed.
+     */
+    public function submitMany(iterable $urls): array
+    {
+        $results = [];
+
+        foreach (UrlList::chunk(UrlList::prepare($urls, $this->host)) as $chunk) {
+            $results[] = $this->send($chunk);
+        }
+
+        return $results;
+    }
+
     public function host(): string
     {
         return $this->host;
