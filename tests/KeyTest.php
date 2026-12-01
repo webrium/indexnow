@@ -25,6 +25,49 @@ final class KeyTest extends TestCase
         $this->assertSame(128, strlen((new Key(str_repeat('a', 128)))->value));
     }
 
+    public function testGeneratesA32CharacterKeyByDefault(): void
+    {
+        $key = Key::generate();
+
+        $this->assertSame(32, strlen($key->value));
+        $this->assertMatchesRegularExpression('/\A[0-9a-f]{32}\z/', $key->value);
+    }
+
+    #[DataProvider('generatedLengths')]
+    public function testGeneratesKeysOfTheRequestedLength(int $length): void
+    {
+        $this->assertSame($length, strlen(Key::generate($length)->value));
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function generatedLengths(): array
+    {
+        return ['minimum' => [8], 'odd' => [33], 'maximum' => [128]];
+    }
+
+    public function testGeneratedKeysAreDifferent(): void
+    {
+        $this->assertNotSame(Key::generate()->value, Key::generate()->value);
+    }
+
+    #[DataProvider('invalidGeneratedLengths')]
+    public function testRejectsInvalidGeneratedLengths(int $length): void
+    {
+        $this->expectException(InvalidKeyException::class);
+
+        Key::generate($length);
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function invalidGeneratedLengths(): array
+    {
+        return ['too short' => [7], 'too long' => [129], 'negative' => [-1]];
+    }
+
     #[DataProvider('invalidKeys')]
     public function testRejectsInvalidKeys(string $value): void
     {
