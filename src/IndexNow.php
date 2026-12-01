@@ -88,6 +88,10 @@ final class IndexNow
             'urlList' => $urls,
         ];
 
+        if ($this->keyLocation !== null) {
+            $payload['keyLocation'] = $this->keyLocation;
+        }
+
         $response = $this->transport->send(Request::postJson($this->endpoint, $payload));
 
         return new SubmissionResult($this->endpoint, $response->statusCode, $urls, $response->body);
