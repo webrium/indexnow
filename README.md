@@ -155,3 +155,48 @@ Exceptions thrown by the library all implement `Webrium\IndexNow\Exception\Index
 | `InvalidUrlException` | A URL or host is malformed, belongs to another host, or the list is empty |
 | `TransportException` | No response could be obtained (network error, timeout) |
 | `SubmissionException` | `throwIfFailed()` was called on a rejected submission |
+
+## Endpoints
+
+Search engines share submissions with each other, so one request to the default endpoint is enough. You
+can target a specific engine with the `Endpoint` enum, or pass any custom URL:
+
+```php
+use Webrium\IndexNow\Endpoint;
+
+new IndexNow('example.com', $key, endpoint: Endpoint::Bing);
+new IndexNow('example.com', $key, endpoint: 'https://search.example/indexnow');
+```
+
+Available cases: `IndexNow` (default), `Bing`, `Yandex`, `Naver`, `Seznam` and `Yep`.
+
+## Custom transport
+
+The client talks to the network through the small `Transport` interface. Implement it to reuse your own
+HTTP client, set proxies or add logging:
+
+```php
+use Webrium\IndexNow\Http\Request;
+use Webrium\IndexNow\Http\Response;
+use Webrium\IndexNow\Http\Transport;
+
+final class MyTransport implements Transport
+{
+    public function send(Request $request): Response
+    {
+        // Send $request->method, $request->url, $request->headers and $request->body,
+        // then return the status code, the body and the lower-cased response headers.
+        return new Response(200);
+    }
+}
+
+$indexNow = new IndexNow('example.com', $key, transport: new MyTransport());
+```
+
+The default `CurlTransport` accepts a timeout, a connect timeout and a user agent:
+
+```php
+use Webrium\IndexNow\Http\CurlTransport;
+
+new IndexNow('example.com', $key, transport: new CurlTransport(timeout: 5, connectTimeout: 2));
+```
