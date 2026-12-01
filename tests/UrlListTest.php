@@ -70,12 +70,10 @@ final class UrlListTest extends TestCase
 
     public function testEncodesSpacesAndNonAsciiCharacters(): void
     {
-        $urls = UrlList::prepare(['https://example.com/blog/سلام دنیا?q=é'], 'example.com');
+        // U+0633 (an Arabic-script letter), a space and U+00E9 written as escapes.
+        $urls = UrlList::prepare(["https://example.com/blog/\u{0633}\u{0644} post?q=\u{e9}"], 'example.com');
 
-        $this->assertSame(
-            ['https://example.com/blog/%D8%B3%D9%84%D8%A7%D9%85%20%D8%AF%D9%86%DB%8C%D8%A7?q=%C3%A9'],
-            $urls,
-        );
+        $this->assertSame(['https://example.com/blog/%D8%B3%D9%84%20post?q=%C3%A9'], $urls);
     }
 
     public function testDoesNotEncodeAnAlreadyEncodedUrlTwice(): void
