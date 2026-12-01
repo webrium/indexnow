@@ -78,3 +78,32 @@ $indexNow = new IndexNow(
     keyLocation: 'https://example.com/files/' . $key->fileName(),
 );
 ```
+
+## Submitting many URLs
+
+`submitMany()` accepts any iterable of URLs, removes duplicates and sends them in as few requests as
+possible. The protocol allows up to 10,000 URLs per request, so larger lists are split automatically.
+All URLs are validated before the first request is sent.
+
+```php
+$urls = [
+    'https://example.com/',
+    'https://example.com/about',
+    'https://example.com/blog/first-post',
+];
+
+foreach ($indexNow->submitMany($urls) as $result) {
+    printf("%d URLs -> HTTP %d\n", count($result->urls), $result->statusCode);
+}
+```
+
+Use it to announce a whole site once, for example by feeding it the URLs of your sitemap.
+
+Updated and deleted pages are submitted exactly like new ones.
+
+## URL rules
+
+- URLs must be absolute `http` or `https` URLs.
+- URLs must belong to the configured host. Sub-domains are different hosts and need their own client and key.
+- Spaces and non-ASCII characters (for example Persian, Arabic or Cyrillic slugs) are percent-encoded for you.
+- A violation throws `InvalidUrlException` before anything is sent.
