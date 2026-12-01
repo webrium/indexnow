@@ -37,6 +37,22 @@ final class Key implements Stringable
         $this->value = $value;
     }
 
+    /**
+     * Generates a random key (32 hexadecimal characters by default).
+     *
+     * @param int $length Number of characters, between 8 and 128.
+     *
+     * @throws InvalidKeyException When the requested length is out of range.
+     */
+    public static function generate(int $length = 32): self
+    {
+        if ($length < self::MIN_LENGTH || $length > self::MAX_LENGTH) {
+            throw InvalidKeyException::invalidLength($length, self::MIN_LENGTH, self::MAX_LENGTH);
+        }
+
+        return new self(substr(bin2hex(random_bytes((int) ceil($length / 2))), 0, $length));
+    }
+
     public function __toString(): string
     {
         return $this->value;
